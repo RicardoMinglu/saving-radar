@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="省钱雷达" />
+    <meta name="description" content="搜索京东、拼多多和淘宝优惠单品，查看商品价格和店铺信息，领取外卖、打车和酒旅优惠券。" />
+    <meta property="og:title" content="省钱雷达｜优惠单品与优惠活动" />
+    <meta property="og:description" content="按平台筛选优惠单品，查看价格和店铺信息，查找各地优惠活动。" />
+    <meta property="og:type" content="website" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23e5482b'/%3E%3Ctext x='50' y='67' text-anchor='middle' font-size='54' font-weight='800' fill='%23ffffff' font-family='sans-serif'%3E%C2%A5%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css?v=11" />
+    <title>省钱雷达｜优惠单品与优惠活动</title>
+  </head>
+  <body class="product-view">
+    <header class="topbar" id="top">
+      <div class="container topbar-inner">
+        <a class="brand" href="#top" aria-label="省钱雷达首页">
+          <span class="brand-mark" aria-hidden="true">¥</span>
+          <span class="brand-name">省钱雷达</span>
+        </a>
+
+        <nav class="view-nav" aria-label="内容切换">
+          <a href="#products" aria-current="page">优惠单品</a>
+          <a href="#activities">优惠活动</a>
+        </nav>
+
+        <label class="search-bar" for="search-input">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+            <path d="M13.5 13.5L17.2 17.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <input id="search-input" type="search" aria-label="搜索商品" placeholder="搜商品名称，如纸巾、咖啡、耳机" autocomplete="off" />
+          <button id="clear-search" class="clear-btn" type="button" aria-label="清除搜索" hidden>×</button>
+        </label>
+
+        <div class="topbar-actions">
+          <button class="nav-btn" id="install-button" data-install type="button">加到桌面</button>
+          <button class="nav-btn icon-only" id="show-guide" type="button" title="使用说明" aria-label="使用说明">?</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="container filter-bar-inner">
+          <nav class="product-tabs products-only" aria-label="按商品平台筛选">
+            <button class="tab-btn" type="button" data-source="all" aria-pressed="true">全部平台</button>
+            <button class="tab-btn" type="button" data-source="jd" aria-pressed="false">京东</button>
+            <button class="tab-btn" type="button" data-source="pdd" aria-pressed="false">拼多多</button>
+            <button class="tab-btn" type="button" data-source="taobao" aria-pressed="false">淘宝（维护中）</button>
+          </nav>
+          <div class="category-row activities-only">
+            <nav class="category-tabs" id="category-tabs" aria-label="活动场景"></nav>
+            <button class="mobile-filter-toggle" id="mobile-filter-toggle" type="button" aria-controls="filter-controls" aria-expanded="false">筛选</button>
+          </div>
+          <div class="filter-controls activities-only" id="filter-controls">
+            <select id="region-select" class="region-control" aria-label="按省份筛选" hidden></select>
+            <select id="city-select" class="region-control" aria-label="按城市筛选" hidden></select>
+            <select id="platform-select" aria-label="按平台筛选"></select>
+            <select id="sort-select" aria-label="排序方式">
+              <option value="fresh">热门 / 最新</option>
+              <option value="saving">优惠力度</option>
+              <option value="expiry">即将截止</option>
+            </select>
+            <button class="reset-link" id="reset-filters" type="button" hidden>重置</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container products-only product-feed" id="products">
+      <div class="feed-header">
+        <h1 id="product-heading">精选单品</h1>
+        <span class="product-note">价格和优惠以平台结算页为准</span>
+      </div>
+      <div id="product-status" role="status"></div>
+      <section class="product-grid" id="product-grid" aria-label="优惠单品列表"></section>
+      <div class="load-more-wrap" id="product-more-wrap" hidden>
+        <button class="btn-secondary load-more-btn" id="product-more" type="button">加载更多单品</button>
+      </div>
+    </main>
+
+    <main class="container workspace activities-only" id="activities">
+      <div class="active-filters" id="active-filters" hidden></div>
+
+      <div class="workspace-grid">
+        <section class="feed-column" aria-label="活动列表">
+          <div class="feed-header">
+            <div class="feed-title-group">
+              <h1 id="list-heading-text">全部活动</h1>
+              <span class="feed-summary">共 <strong id="result-count">0</strong> 条 · 有效 <strong id="verified-count">0</strong> 条</span>
+              <span class="env-tag">实时同步</span>
+            </div>
+            <span class="feed-notice">直达官方领券入口，实际抵扣以结算页为准</span>
+            <div class="activity-actions">
+              <button class="nav-btn" id="fresh-toggle" type="button">今日上新</button>
+              <button class="nav-btn" id="favorite-toggle" type="button" aria-label="查看收藏">
+                <span>收藏</span>
+                <span class="count-pill" id="favorite-count">0</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="region-status" id="region-status" role="status" hidden></p>
+          <div id="activity-grid" class="activity-grid" aria-live="polite"></div>
+
+          <div class="load-more-wrap" id="load-more-wrap" hidden>
+            <button class="btn-secondary load-more-btn" id="load-more-btn" type="button">加载更多活动</button>
+          </div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <p class="empty-title">没有找到符合条件的活动</p>
+            <p class="empty-desc">可以换个关键词，或者放宽平台筛选。</p>
+            <button class="btn-secondary" id="empty-reset" type="button">清除全部筛选</button>
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="辅助信息">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>热门领券</h2>
+              <span class="panel-sub">大家都在领</span>
+            </div>
+            <ul class="expiring-list" id="expiring-list"></ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>领券要点</h2>
+            </div>
+            <ol class="rule-list">
+              <li><strong>优先微信扫码</strong><span>外卖、打车等小程序活动长按或扫码最稳定</span></li>
+              <li><strong>核对门槛地区</strong><span>部分券包区分新老用户及城市白名单</span></li>
+              <li><strong>收银台实付</strong><span>付款前确认红包或满减已抵扣再支付</span></li>
+            </ol>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>服务与说明</h2>
+              <button class="panel-link" id="show-changelog" type="button">版本</button>
+            </div>
+            <ul class="log-list">
+              <li><time>v1.1</time><span>上线官方品牌图标、热门领券榜与手机端专项适配</span></li>
+              <li><time>v1.0</time><span>上线实时领券加速与活动失效核验机制</span></li>
+            </ul>
+            <div class="panel-foot">
+              <button class="panel-link" id="feedback-guide" type="button">失效反馈说明</button>
+              <span class="dot-sep">·</span>
+              <button class="panel-link" id="show-disclaimer" type="button">使用与免责声明</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>省钱雷达 · 优惠单品与优惠活动</span>
+        <div class="footer-links">
+          <button data-install type="button">加到桌面</button>
+          <button type="button" data-open-modal="guide">使用方法</button>
+          <button type="button" data-open-modal="changelog">版本记录</button>
+          <button type="button" data-open-modal="disclaimer">使用与免责声明</button>
+        </div>
+      </div>
+    </footer>
+
+    <button class="back-to-top" id="back-to-top" type="button" aria-label="回到顶部" hidden>↑</button>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" id="modal-close" type="button" aria-label="关闭">×</button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="products.js" defer></script>
+    <script src="app.js?v=11" defer></script>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+# Local credentials and configuration
+.env
+.env.*
+*.env
+*.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.local
+*.local.*
+config.json*
+/server/config.*
+!/server/config.example.json
+
+# Only the demo activities belong in the public repository.
+/data/*
+!/data/seed_activities.json
+*.jsonl
+*.log
+*.sql
+*.sqlite*
+*.db*
+
+# Local research, reports, exports and browser recordings
+/RESEARCH.md
+/docs/*
+!/docs/regions.md
+/output/
+/.playwright-cli/
+/playwright-report/
+/test-results/
+*.csv
+*.xlsx
+*.bak*
+*.backup*
+*.tmp
+*.swp
+*~
+
+# Build output and macOS metadata
+/saving-radar
+/server/server
+*.test
+*.exe
+.DS_Store
+._*

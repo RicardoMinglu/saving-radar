@@ -1,0 +1,84 @@
+{
+  "addr": "127.0.0.1:4173",
+  "dataDir": "data",
+  "staticDir": ".",
+  "syncIntervalMinutes": 30,
+  "convertCacheTTLMinutes": 15,
+  "feedbackThreshold": 3,
+  "ipHashSalt": "change-me-in-production",
+  "adminToken": "",
+  "alertWebhookURL": "",
+  "includeSeedFallback": true,
+  "regionRequestIntervalMs": 250,
+  "meituan": {
+    "enabled": false,
+    "appKey": "",
+    "appSecret": "",
+    "sid": "",
+    "cityCodes": ["110000", "510100"]
+  },
+  "jutuike": {
+    "enabled": false,
+    "pubId": "",
+    "apiKey": "",
+    "defaultSid": "",
+    "dealsEnabled": false,
+    "jutuikeCityId": {},
+    "cat0Ids": [226],
+    "pageSize": 20,
+    "maxPages": 1
+  },
+  "rssSources": [
+    {
+      "name": "什么值得买-数码好价(示例)",
+      "enabled": false,
+      "url": "https://rsshub.app/smzdm/ranking/pinlei/11/3",
+      "category": "shopping",
+      "platform": "什么值得买",
+      "platformType": "taobao",
+      "tags": ["线报", "好价"],
+      "isAffiliate": false
+    }
+  ],
+  "cpsSources": [
+    {
+      "name": "聚推客/折淘客聚合接口(示例)",
+      "enabled": false,
+      "url": "https://api.example.com/v1/coupons",
+      "apiKey": "",
+      "apiKeyParam": "apikey",
+      "pid": "",
+      "pidParam": "pid",
+      "category": "food",
+      "platform": "美团",
+      "platformType": "meituan",
+      "isAffiliate": true
+    },
+    {
+      "name": "喵有券商品接口（APKEY）",
+      "enabled": false,
+      "url": "https://api.web.ecapi.cn/taoke/getTkMaterialItem",
+      "apiKey": "",
+      "apiKeyParam": "apkey",
+      "pid": "",
+      "pidParam": "pid",
+      "params": {
+        "tbname": "",
+        "relation_id": ""
+      },
+      "headers": {},
+      "category": "shopping",
+      "platform": "淘宝",
+      "platformType": "taobao",
+      "region": [],
+      "isAffiliate": true
+    }
+  ],
+  "convertAPI": {
+    "enabled": false,
+    "url": "https://api.example.com/v1/convert",
+    "apiKey": "",
+    "pid": "",
+    "timeoutSeconds": 8
+  }
+}

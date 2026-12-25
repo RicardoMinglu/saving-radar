@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>佣金管理 · 省钱雷达</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23e5482b'/%3E%3Ctext x='50' y='67' text-anchor='middle' font-size='54' font-weight='800' fill='%23ffffff' font-family='sans-serif'%3E%C2%A5%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script defer src="/admin/admin.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">¥</span><span class="brand-name">省钱雷达</span></a>
+        <span class="admin-label">管理后台</span>
+        <a class="back-link" href="/#products">查看用户页 ↗</a>
+      </div>
+    </header>
+    <main class="container admin-main">
+      <h1>佣金管理</h1>
+      <form id="login" hidden>
+        <label>管理员令牌 <input id="token" type="password" autocomplete="off" required /></label>
+        <button class="btn-primary">进入后台</button>
+      </form>
+      <nav id="tabs" aria-label="佣金类型" hidden>
+        <button type="button" data-view="products" aria-pressed="true">单品预估佣金</button>
+        <button type="button" data-view="orders" aria-pressed="false">订单佣金</button>
+      </nav>
+      <section id="products" hidden>
+        <form id="search">
+          <select name="source" aria-label="商品平台">
+            <option value="jd">京东</option>
+            <option value="pdd">拼多多</option>
+            <option value="taobao">淘宝</option>
+          </select>
+          <input type="search" name="q" aria-label="搜索商品" placeholder="搜索商品名称" maxlength="60" />
+          <button class="btn-primary">查询</button>
+        </form>
+        <p class="hint">聚推客提供每件商品的预估佣金。实际收入以订单结算为准。</p>
+      </section>
+      <section id="orders" hidden>
+        <form id="period">
+          <label>截止时间（北京时间） <input type="datetime-local" name="end" step="1" aria-label="截止时间（北京时间）" /></label>
+          <button class="btn-primary">查询前一小时</button>
+          <button class="btn-secondary" type="reset">最近一小时</button>
+        </form>
+        <p class="hint">按下单时间查询本站默认渠道的订单。订单佣金以「已结算」状态为准，入账状态由聚推客回传。</p>
+      </section>
+      <p id="status" role="status"></p>
+      <section id="results" aria-label="佣金明细" hidden>
+        <div class="list-header" aria-hidden="true"></div>
+        <div id="rows"></div>
+      </section>
+      <nav id="pages" aria-label="翻页" hidden>
+        <button class="btn-secondary" id="prev" type="button">上一页</button>
+        <span id="current"></span>
+        <button class="btn-secondary" id="next" type="button">下一页</button>
+      </nav>
+    </main>
+  </body>
+</html>
