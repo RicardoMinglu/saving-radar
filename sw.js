@@ -1,6 +1,6 @@
-const VERSION = 12;
+const VERSION = 13;
 const CACHE_NAME = `saving-radar-v${VERSION}`;
-const ASSETS = ['./', './index.html', `./styles.css?v=${VERSION}`, './products.js', `./app.js?v=${VERSION}`, './manifest.json'];
+const ASSETS = ['./', './index.html', `./styles.css?v=${VERSION}`, `./products.js?v=${VERSION}`, `./app.js?v=${VERSION}`, './manifest.json'];
 
 self.addEventListener('install', event => {
   const requests = ASSETS.map(path => new Request(path, { cache: 'reload' }));
