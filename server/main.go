@@ -21,8 +21,10 @@ import (
 type Server struct {
 	syncMu              sync.Mutex
 	productSyncMu       sync.Mutex
+	xhsMu               sync.Mutex
 	coverage            coverage
 	partitions          partitions
+	offers              partitions
 	partnerClient       *http.Client
 	products            productCatalog
 	cfg                 Config
@@ -46,6 +48,9 @@ func main() {
 
 	srv.restoreSnapshot()
 	go srv.syncLoop()
+	if cfg.XHSGPT.Auto && cfg.XHSGPT.ready() {
+		go srv.prepareDailyNotes()
+	}
 
 	router := srv.newRouter()
 	httpServer := &http.Server{
@@ -73,6 +78,9 @@ func (s *Server) newRouter() *gin.Engine {
 		admin := api.Group("/admin", s.requireAdmin)
 		admin.GET("/products", s.handleAdminProducts)
 		admin.GET("/orders", s.handleAdminOrders)
+		admin.GET("/xhs", s.handleXHS)
+		admin.PUT("/xhs", s.saveXHS)
+		admin.POST("/xhs/rewrite", s.rewriteXHS)
 		api.GET("/regions", s.handleRegions)
 		api.POST("/convert", s.handleConvert)
 		api.POST("/feedback", s.handleFeedback)
@@ -147,6 +155,7 @@ func loadConfig() Config {
 	if token := strings.TrimSpace(os.Getenv("ADMIN_TOKEN")); token != "" {
 		cfg.AdminToken = token
 	}
+	cfg.XHSGPT.loadEnv()
 	if hook := strings.TrimSpace(os.Getenv("ALERT_WEBHOOK_URL")); hook != "" {
 		cfg.AlertWebhookURL = hook
 	}
@@ -183,7 +192,8 @@ func newServer(cfg Config) *Server {
 		convertCache:    NewConvertCache(),
 	}
 	s.partnerClient = &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	s.partitions = s.loadPartitions()
+	s.partitions = s.loadPartitions("local_deals.json")
+	s.offers = s.loadPartitions(offersFile)
 	s.coverage = buildCoverage(cfg, nil, nil)
 	s.loadFeedbackHistory()
 	return s
@@ -234,8 +244,18 @@ func (s *Server) handleConvert(c *gin.Context) {
 	}
 
 	activity, ok := s.findActivity(req.ID)
-	if !ok || activity.expired(time.Now()) {
+	if !ok || activity.StartTime > time.Now().Unix() || activity.expired(time.Now()) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "活动不存在或已下线"})
+		return
+	}
+
+	if activity.SourceType == "bank" {
+		// A bank rule page is a public reference. Never send attribution data to the bank.
+		if !officialBankURL(activity.Link, activity.Platform) {
+			c.JSON(http.StatusBadGateway, gin.H{"error": "银行活动页暂时不可用"})
+			return
+		}
+		c.JSON(http.StatusOK, ConvertResponse{ID: activity.ID, Link: activity.Link})
 		return
 	}
 
@@ -274,6 +294,13 @@ func (s *Server) handleConvert(c *gin.Context) {
 		resp.Link = link
 	} else if activity.SourceType == "jtk-deal" {
 		resp.Link = activity.Link
+	} else if isCouponFeed(activity.SourceType) {
+		converted, err := s.convertCoupon(c.Request.Context(), activity, req.SID)
+		if err != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"error": activity.Platform + "活动入口暂时不可用，请稍后再试"})
+			return
+		}
+		resp.Link, resp.MiniCode = converted.Link, converted.MiniCode
 	} else if activity.SourceType == "jutuike" && s.cfg.Jutuike.Enabled && activity.ExternalID != "" {
 		effectiveSID := req.SID
 		if effectiveSID == "" {
@@ -323,7 +350,7 @@ func (s *Server) handleConvert(c *gin.Context) {
 func (s *Server) callJutuikeConvert(activity Activity, sid string) (ConvertResponse, error) {
 	baseURL := strings.TrimSpace(s.cfg.Jutuike.ConvertURL)
 	if baseURL == "" {
-		baseURL = "http://api.jutuike.com/union/act"
+		baseURL = "https://api.jutuike.com/union/act"
 	}
 	u, err := url.Parse(baseURL)
 	if err != nil {
@@ -335,7 +362,7 @@ func (s *Server) callJutuikeConvert(activity Activity, sid string) (ConvertRespo
 	q.Set("act_id", activity.ExternalID)
 	u.RawQuery = q.Encode()
 
-	client := &http.Client{Timeout: 8 * time.Second}
+	client := s.partnerClient
 	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
 	if err != nil {
 		return ConvertResponse{}, err

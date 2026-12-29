@@ -11,9 +11,14 @@ const categories = [
   { id: 'all', label: '全部' },
   { id: 'food', label: '吃喝玩乐' },
   { id: 'bank', label: '银行支付' },
-  { id: 'phone', label: '话费流量' },
+  { id: 'flash', label: '闪购零售' },
+  { id: 'travel', label: '酒旅出行' },
+  { id: 'ride', label: '打车公交' },
+  { id: 'leisure', label: '电影玩乐' },
+  { id: 'phone', label: '话费会员' },
   { id: 'fuel', label: '加油充电' },
-  { id: 'shopping', label: '购物出行' },
+  { id: 'delivery', label: '快递寄件' },
+  { id: 'shopping', label: '电商购物' },
   { id: 'new', label: '新客福利' },
 ];
 
@@ -487,7 +492,7 @@ function openInfoModal(type) {
       <h2 id="modal-title">怎么用省钱雷达领券</h2>
       <ol class="modal-steps">
         <li>直接在顶部搜索平台、场景或关键词，或点击分类标签快速定位。</li>
-        <li>手机端点击「去领券」可直接跳转官方页；微信内打开支持长按小程序码识别领券。</li>
+        <li>银行活动会直达银行官网规则页；其他活动点击「去领券」可直接跳转官方页；微信内打开支持长按小程序码识别领券。</li>
         <li>电脑端点击「去领券」可微信扫码直达小程序，或点击打开 H5 领券页。</li>
       </ol>
       <p class="modal-note">付款前请以官方页面与收银台实际抵扣金额为准。</p>

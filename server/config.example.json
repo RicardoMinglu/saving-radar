@@ -7,6 +7,12 @@
   "feedbackThreshold": 3,
   "ipHashSalt": "change-me-in-production",
   "adminToken": "",
+  "xhsGPT": {
+    "baseUrl": "",
+    "model": "gpt-6.1-terra",
+    "reasoningEffort": "xhigh",
+    "auto": false
+  },
   "alertWebhookURL": "",
   "includeSeedFallback": true,
   "regionRequestIntervalMs": 250,
@@ -15,7 +21,10 @@
     "appKey": "",
     "appSecret": "",
     "sid": "",
-    "cityCodes": ["110000", "510100"]
+    "cityCodes": [
+      "110000",
+      "510100"
+    ]
   },
   "jutuike": {
     "enabled": false,
@@ -24,9 +33,16 @@
     "defaultSid": "",
     "dealsEnabled": false,
     "jutuikeCityId": {},
-    "cat0Ids": [226],
+    "cat0Ids": [
+      226
+    ],
     "pageSize": 20,
-    "maxPages": 1
+    "maxPages": 1,
+    "meituanCoupons": false,
+    "taobaoFlash": false,
+    "checkTaobaoLinks": true,
+    "actListUrl": "https://api.jutuike.com/union/act_list",
+    "convertUrl": "https://api.jutuike.com/union/act"
   },
   "rssSources": [
     {
@@ -36,7 +52,10 @@
       "category": "shopping",
       "platform": "什么值得买",
       "platformType": "taobao",
-      "tags": ["线报", "好价"],
+      "tags": [
+        "线报",
+        "好价"
+      ],
       "isAffiliate": false
     }
   ],
@@ -80,5 +99,13 @@
     "apiKey": "",
     "pid": "",
     "timeoutSeconds": 8
-  }
+  },
+  "bankSources": [
+    "cib",
+    "psbc",
+    "psbc-debit",
+    "cmbc",
+    "hxb",
+    "hsbc"
+  ]
 }

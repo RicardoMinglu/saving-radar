@@ -3,6 +3,7 @@ package main
 import "time"
 
 type Config struct {
+	BankSources             []string         `json:"bankSources"`
 	Meituan                 MeituanConfig    `json:"meituan"`
 	RegionRequestIntervalMS int              `json:"regionRequestIntervalMs"`
 	Addr                    string           `json:"addr"`
@@ -13,6 +14,7 @@ type Config struct {
 	FeedbackThreshold       int              `json:"feedbackThreshold"`
 	IPHashSalt              string           `json:"ipHashSalt"`
 	AdminToken              string           `json:"adminToken"`
+	XHSGPT                  xhsGPTConfig     `json:"xhsGPT"`
 	AlertWebhookURL         string           `json:"alertWebhookURL"`
 	IncludeSeedFallback     bool             `json:"includeSeedFallback"`
 	Jutuike                 JutuikeConfig    `json:"jutuike"`
@@ -30,18 +32,21 @@ type MeituanConfig struct {
 }
 
 type JutuikeConfig struct {
-	DealsEnabled  bool           `json:"dealsEnabled"`
-	JutuikeCityID map[string]int `json:"jutuikeCityId"`
-	Cat0IDs       []int          `json:"cat0Ids"`
-	DealsURL      string         `json:"dealsUrl"`
-	Enabled       bool           `json:"enabled"`
-	PubID         string         `json:"pubId"`
-	APIKey        string         `json:"apiKey"`
-	DefaultSID    string         `json:"defaultSid"`
-	ActListURL    string         `json:"actListUrl"`
-	ConvertURL    string         `json:"convertUrl"`
-	PageSize      int            `json:"pageSize"`
-	MaxPages      int            `json:"maxPages"`
+	MeituanCoupons   bool           `json:"meituanCoupons"`
+	TaobaoFlash      bool           `json:"taobaoFlash"`
+	CheckTaobaoLinks bool           `json:"checkTaobaoLinks"`
+	DealsEnabled     bool           `json:"dealsEnabled"`
+	JutuikeCityID    map[string]int `json:"jutuikeCityId"`
+	Cat0IDs          []int          `json:"cat0Ids"`
+	DealsURL         string         `json:"dealsUrl"`
+	Enabled          bool           `json:"enabled"`
+	PubID            string         `json:"pubId"`
+	APIKey           string         `json:"apiKey"`
+	DefaultSID       string         `json:"defaultSid"`
+	ActListURL       string         `json:"actListUrl"`
+	ConvertURL       string         `json:"convertUrl"`
+	PageSize         int            `json:"pageSize"`
+	MaxPages         int            `json:"maxPages"`
 }
 
 type RSSSource struct {
@@ -82,6 +87,8 @@ type ConvertAPIConfig struct {
 }
 
 type Activity struct {
+	StartTime     int64    `json:"startTime,omitempty"`
+	CardType      string   `json:"cardType,omitempty"`
 	RegionScope   string   `json:"regionScope"`
 	RegionCodes   []string `json:"regionCodes"`
 	BizLine       int      `json:"bizLine,omitempty"`
@@ -115,16 +122,17 @@ type Activity struct {
 }
 
 type ActivitiesResponse struct {
-	Valid      int            `json:"valid"`
-	Counts     map[string]int `json:"counts,omitempty"`
-	Platforms  []string       `json:"platforms,omitempty"`
-	Hot        []Activity     `json:"hot,omitempty"`
-	Page       int            `json:"page,omitempty"`
-	PageSize   int            `json:"pageSize,omitempty"`
-	Mode       string         `json:"mode"`
-	SyncedAt   string         `json:"syncedAt"`
-	Total      int            `json:"total"`
-	Activities []Activity     `json:"activities"`
+	PlatformCounts map[string]int `json:"platformCounts,omitempty"`
+	Valid          int            `json:"valid"`
+	Counts         map[string]int `json:"counts,omitempty"`
+	Platforms      []string       `json:"platforms,omitempty"`
+	Hot            []Activity     `json:"hot,omitempty"`
+	Page           int            `json:"page,omitempty"`
+	PageSize       int            `json:"pageSize,omitempty"`
+	Mode           string         `json:"mode"`
+	SyncedAt       string         `json:"syncedAt"`
+	Total          int            `json:"total"`
+	Activities     []Activity     `json:"activities"`
 }
 
 type ConvertRequest struct {

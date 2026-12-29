@@ -3,11 +3,13 @@ package main
 import (
 	"bytes"
 	"crypto/subtle"
-	_ "embed"
+	"embed"
 	"encoding/json"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -24,17 +26,48 @@ var adminJS []byte
 //go:embed admin/admin.css
 var adminCSS []byte
 
+//go:embed admin/xhs.html
+var xhsHTML []byte
+
+//go:embed admin/xhs.js
+var xhsJS []byte
+
+//go:embed admin/xhs.css
+var xhsCSS []byte
+
+//go:embed admin/xhs-*.png admin/xhs-*.webp
+var xhsImages embed.FS
+
 func registerAdminPage(r *gin.Engine) {
-	r.GET("/admin", func(c *gin.Context) {
-		c.Header("Cache-Control", "no-store")
-		c.Header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
-		c.Data(http.StatusOK, "text/html; charset=utf-8", adminHTML)
-	})
-	r.GET("/admin/admin.js", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/javascript; charset=utf-8", adminJS)
-	})
-	r.GET("/admin/admin.css", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/css; charset=utf-8", adminCSS)
+	for _, page := range []struct {
+		path, assets  string
+		html, js, css []byte
+	}{
+		{"/admin", "/admin/admin", adminHTML, adminJS, adminCSS},
+		{"/admin/xhs", "/admin/xhs", xhsHTML, xhsJS, xhsCSS},
+	} {
+		r.GET(page.path, func(c *gin.Context) {
+			c.Header("Cache-Control", "no-store")
+			c.Header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+			c.Data(http.StatusOK, "text/html; charset=utf-8", page.html)
+		})
+		r.GET(page.assets+".js", func(c *gin.Context) {
+			c.Header("Cache-Control", "no-cache")
+			c.Data(http.StatusOK, "text/javascript; charset=utf-8", page.js)
+		})
+		r.GET(page.assets+".css", func(c *gin.Context) {
+			c.Header("Cache-Control", "no-cache")
+			c.Data(http.StatusOK, "text/css; charset=utf-8", page.css)
+		})
+	}
+	r.GET("/admin/xhs-:image", func(c *gin.Context) {
+		name := c.Param("image")
+		data, err := xhsImages.ReadFile("admin/xhs-" + name)
+		if err != nil {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		c.Data(http.StatusOK, mime.TypeByExtension(path.Ext(name)), data)
 	})
 }
 
@@ -54,7 +87,7 @@ func (s *Server) requireAdmin(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	if s.cfg.AdminToken != "" {
 		if !s.validAdminToken(c) {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "请输入正确的管理员令牌"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "密码错误，请重试"})
 		}
 		return
 	}
@@ -62,7 +95,7 @@ func (s *Server) requireAdmin(c *gin.Context) {
 	r := c.Request
 	if !loopbackHost(s.cfg.Addr) || !loopbackHost(r.Host) || !loopbackHost(r.RemoteAddr) ||
 		r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("X-Real-IP") != "" || r.Header.Get("Forwarded") != "" {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "请在本机打开后台，或为服务配置管理员令牌"})
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "请在本机打开后台，或为服务设置登录密码"})
 	}
 }
 

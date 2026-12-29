@@ -22,16 +22,16 @@ type partition struct {
 }
 type partitions map[string]partition
 
-func (s *Server) loadPartitions() partitions {
+func (s *Server) loadPartitions(file string) partitions {
 	var state partitions
-	raw, err := os.ReadFile(filepath.Join(s.cfg.DataDir, "local_deals.json"))
+	raw, err := os.ReadFile(filepath.Join(s.cfg.DataDir, file))
 	if err != nil || json.Unmarshal(raw, &state) != nil || state == nil {
 		return partitions{}
 	}
 	return state
 }
 
-func (s *Server) savePartitions(state partitions) error {
+func (s *Server) savePartitions(file string, state partitions) error {
 	if err := os.MkdirAll(s.cfg.DataDir, 0o700); err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func (s *Server) savePartitions(state partitions) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(s.cfg.DataDir, "local_deals.json")
+	path := filepath.Join(s.cfg.DataDir, file)
 	if err = os.WriteFile(path+".tmp", b, 0600); err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func (s *Server) syncDeals(client *http.Client, today string) ([]Activity, map[s
 		}
 	}
 	if len(previous) > 0 || len(next) > 0 {
-		if err := s.savePartitions(next); err != nil {
+		if err := s.savePartitions("local_deals.json", next); err != nil {
 			errs = append(errs, "地区同步记录保存失败")
 		}
 	}
@@ -133,7 +133,7 @@ func mergeActivities(items []Activity, now time.Time) []Activity {
 	merged := make([]Activity, 0, len(items))
 	seen := map[string]int{}
 	for _, a := range items {
-		if a.expired(now) || a.ID == "" || a.Status == "expired" || a.Status == "offline" {
+		if a.StartTime > now.Unix() || a.expired(now) || a.ID == "" || a.Status == "expired" || a.Status == "offline" {
 			continue
 		}
 		if i, ok := seen[a.ID]; ok {
@@ -174,6 +174,9 @@ func (s *Server) restoreSnapshot() {
 	now := time.Now()
 	var previous []Activity
 	for _, a := range items {
+		if a.SourceType == "bank" || isCouponFeed(a.SourceType) {
+			continue // Rebuild from enabled sources only, including their freshness limits.
+		}
 		if a.SourceType == "jutuike" && !s.cfg.Jutuike.Enabled {
 			continue
 		}
@@ -211,6 +214,7 @@ func (s *Server) restoreSnapshot() {
 		results[code] = citySync{true, part.Failures > 0 || results[code].failed}
 		previous = append(previous, part.Items...)
 	}
+	previous = appendOffers(previous, s.activeOffers(now))
 	s.activities = mergeActivities(previous, now)
 	clicks := s.loadClickCounts()
 	for i, a := range s.activities {

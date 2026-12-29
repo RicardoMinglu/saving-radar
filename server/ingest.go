@@ -66,7 +66,7 @@ func (s *Server) runSync() SyncResult {
 	var errs []string
 
 	if s.cfg.Jutuike.Enabled && strings.TrimSpace(s.cfg.Jutuike.APIKey) != "" {
-		items, err := fetchJutuikeActivities(client, s.cfg.Jutuike, today)
+		items, err := fetchJutuikeActivities(s.partnerClient, s.cfg.Jutuike, today)
 		if err != nil {
 			errs = append(errs, "聚推客活动列表同步失败")
 			s.mu.RLock()
@@ -82,6 +82,11 @@ func (s *Server) runSync() SyncResult {
 			ingested = append(ingested, items...)
 		}
 	}
+
+	offers, successes, warnings := s.syncOffers(time.Now())
+	ingested = appendOffers(ingested, offers)
+	sourcesOK = append(sourcesOK, successes...)
+	errs = append(errs, warnings...)
 
 	for _, src := range s.cfg.RSSSources {
 		if !src.Enabled || strings.TrimSpace(src.URL) == "" {
@@ -562,11 +567,20 @@ func extractDiscountLabel(s string) string {
 
 func inferPlatform(text, fallbackName, fallbackType string) (string, string) {
 	lower := strings.ToLower(text)
+	for _, brand := range []string{"肯德基", "必胜客", "汉堡王", "麦当劳", "华莱士", "瑞幸咖啡", "星巴克", "喜茶", "库迪咖啡", "奈雪的茶", "百果园", "霸王茶姬"} {
+		if strings.Contains(text, brand) {
+			return brand, "meituan"
+		}
+	}
 	switch {
+	case containsAny(text, "淘宝闪购", "饿了么"):
+		return "淘宝闪购", "taobao"
+	case strings.Contains(text, "京东外卖"):
+		return "京东外卖", "jd"
+	case strings.Contains(text, "南航"):
+		return "南方航空", "travel"
 	case strings.Contains(text, "美团"):
 		return "美团", "meituan"
-	case strings.Contains(text, "饿了么"):
-		return "饿了么", "taobao"
 	case strings.Contains(text, "飞猪"):
 		return "飞猪旅行", "travel"
 	case strings.Contains(text, "同程"):
@@ -589,7 +603,7 @@ func inferPlatform(text, fallbackName, fallbackType string) (string, string) {
 		return "唯品会", "jd"
 	case strings.Contains(text, "抖音"):
 		return "抖音商城", "tiktok"
-	case strings.Contains(text, "瑞幸") || strings.Contains(text, "星巴克") || strings.Contains(text, "麦当劳") || strings.Contains(text, "肯德基") || strings.Contains(text, "汉堡王") || strings.Contains(text, "霸王茶姬") || strings.Contains(text, "库迪") || strings.Contains(text, "奶茶") || strings.Contains(text, "点餐"):
+	case strings.Contains(text, "瑞幸") || strings.Contains(text, "星巴克") || strings.Contains(text, "麦当劳") || strings.Contains(text, "肯德基") || strings.Contains(text, "汉堡王") || strings.Contains(text, "霸王茶姬") || strings.Contains(text, "库迪") || strings.Contains(text, "奶茶") || strings.Contains(text, "点餐") || strings.Contains(text, "连锁餐饮"):
 		return "连锁餐饮", "meituan"
 	case strings.Contains(text, "快递") || strings.Contains(text, "寄件") || strings.Contains(text, "顺丰") || strings.Contains(text, "菜鸟"):
 		return "特价快递", "travel"
@@ -615,23 +629,6 @@ func inferPlatform(text, fallbackName, fallbackType string) (string, string) {
 	return "精选平台", "taobao"
 }
 
-func inferCategory(text string) string {
-	switch {
-	case strings.Contains(text, "加油") || strings.Contains(text, "小桔") || strings.Contains(text, "充电") || strings.Contains(text, "油站") || strings.Contains(text, "洗车"):
-		return "fuel"
-	case strings.Contains(text, "话费") || strings.Contains(text, "流量") || strings.Contains(text, "电费") || strings.Contains(text, "宽带") || strings.Contains(text, "充值") || strings.Contains(text, "会员卡券"):
-		return "phone"
-	case strings.Contains(text, "银行") || strings.Contains(text, "信用卡") || strings.Contains(text, "借记卡") || strings.Contains(text, "云闪付"):
-		return "bank"
-	case strings.Contains(text, "外卖") || strings.Contains(text, "饿了么") || strings.Contains(text, "餐饮") || strings.Contains(text, "咖啡") || strings.Contains(text, "奶茶") || strings.Contains(text, "冰饮") || strings.Contains(text, "点餐") || strings.Contains(text, "瑞幸") || strings.Contains(text, "星巴克") || strings.Contains(text, "麦当劳") || strings.Contains(text, "肯德基") || strings.Contains(text, "汉堡王") || strings.Contains(text, "电影") || strings.Contains(text, "乐园") || strings.Contains(text, "周边游") || strings.Contains(text, "玩乐") || strings.Contains(text, "团购") || strings.Contains(text, "到店") || strings.Contains(text, "闪购"):
-		return "food"
-	case strings.Contains(text, "新客") || strings.Contains(text, "新人") || strings.Contains(text, "拉新") || strings.Contains(text, "CPA"):
-		return "new"
-	default:
-		return "shopping"
-	}
-}
-
 func shortHash(s string) string {
 	sum := sha1.Sum([]byte(s))
 	return hex.EncodeToString(sum[:6])
@@ -640,7 +637,7 @@ func shortHash(s string) string {
 func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string) ([]Activity, error) {
 	baseURL := strings.TrimSpace(cfg.ActListURL)
 	if baseURL == "" {
-		baseURL = "http://api.jutuike.com/union/act_list"
+		baseURL = "https://api.jutuike.com/union/act_list"
 	}
 	pageSize := cfg.PageSize
 	if pageSize <= 0 || pageSize > 100 {
@@ -651,7 +648,10 @@ func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string
 		maxPages = 5
 	}
 
-	defaultExpires := time.Now().AddDate(0, 1, 0).Format("2006-01-02")
+	var groups map[string]string
+	if cfg.MeituanCoupons || cfg.TaobaoFlash {
+		groups = activityGroups(client)
+	}
 	var out []Activity
 
 	for page := 1; page <= maxPages; page++ {
@@ -721,9 +721,25 @@ func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string
 				desc = "官方直达优惠活动，点击「去领券」即可获取最新领券入口。"
 			}
 			note := "实际优惠额度、适用地区与使用门槛以官方领券页和结算页为准。"
-			expires := parseDateOrDefault(firstString(row, "end_date"), defaultExpires)
-			platform, platformType := inferPlatform(combined, "精选优惠", "taobao")
-			category := inferCategory(combined)
+			start, hasStart := campaignTime(firstString(row, "start_date"), false)
+			end, hasEnd := campaignTime(firstString(row, "end_date"), true)
+			if (hasStart && start.After(time.Now())) || (hasEnd && !end.After(time.Now())) {
+				continue
+			}
+			var expires string
+			var starts, ends int64
+			if hasStart {
+				starts = start.Unix()
+			}
+			if hasEnd {
+				expires = end.Add(-time.Second).Format(time.DateOnly)
+				ends = end.Unix()
+			}
+			group := groups[actID]
+			if group == "" {
+				group = firstString(row, "cate_name")
+			}
+			platform, platformType, category := classifyActivity(title, desc, group)
 			amount := extractAmount(combined)
 			discountLabel := ""
 			if amount == 0 {
@@ -734,7 +750,7 @@ func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string
 
 			tags := []string{"官方直达"}
 			switch {
-			case strings.Contains(combined, "CPA") || strings.Contains(combined, "拉新") || strings.Contains(combined, "新客"):
+			case containsAny(combined, "拉新", "新客", "新人", "新用户", "首单"):
 				tags = append(tags, "新人专享")
 			case strings.Contains(combined, "外卖"):
 				tags = append(tags, "外卖红包")
@@ -751,7 +767,8 @@ func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string
 			}
 
 			out = append(out, Activity{
-				ID:            "jtk-" + actID,
+				ID:        "jtk-" + actID,
+				StartTime: starts, EndTime: ends,
 				ExternalID:    actID,
 				Category:      category,
 				Platform:      platform,
@@ -773,7 +790,7 @@ func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string
 					"跳转官方页面或微信扫码领取优惠券包",
 					"付款前在结算页确认立减或红包已生效",
 				},
-				Source:      "官方活动",
+				Source:      "聚推客联盟",
 				SourceType:  "jutuike",
 				IsAffiliate: true,
 				NeedConvert: true,

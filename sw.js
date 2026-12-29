@@ -1,4 +1,4 @@
-const VERSION = 11;
+const VERSION = 12;
 const CACHE_NAME = `saving-radar-v${VERSION}`;
 const ASSETS = ['./', './index.html', `./styles.css?v=${VERSION}`, './products.js', `./app.js?v=${VERSION}`, './manifest.json'];
 

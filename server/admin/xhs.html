@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#fff" />
+    <title>小红书工作台 · 省钱雷达</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/admin/xhs.css" />
+    <script defer src="/admin/xhs.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="container">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">¥</span>省钱雷达</a>
+        <span class="workspace-name">小红书工作台</span>
+        <a class="admin-link" href="/admin">佣金管理 <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main class="container">
+      <form id="login" hidden>
+        <h1>进入小红书工作台</h1>
+        <label for="token">密码</label>
+        <input type="password" id="token" autocomplete="off" required />
+        <button class="primary">进入工作台</button>
+      </form>
+      <p id="notice" role="status">正在准备今天的笔记…</p>
+      <button id="retry" class="outline" hidden>重新加载</button>
+      <section id="workspace" hidden>
+        <div class="heading">
+          <div>
+            <span id="date"></span>
+            <h1 id="heading">今天发什么</h1>
+          </div>
+          <div class="actions">
+            <button id="archiveButton" class="quiet">笔记库</button>
+            <button id="toolsButton" class="quiet">选题工具</button>
+          </div>
+        </div>
+        <nav id="week" aria-label="查看这七天的笔记"></nav>
+        <div id="board"></div>
+        <div id="archive" hidden>
+          <div class="filters" aria-label="筛选笔记">
+            <button data-filter="all" aria-pressed="true">全部</button>
+            <button data-filter="draft" aria-pressed="false">待发布</button>
+            <button data-filter="published" aria-pressed="false">已发布</button>
+          </div>
+          <div id="archiveList"></div>
+        </div>
+      </section>
+    </main>
+
+    <template id="preview">
+      <article class="note">
+        <button class="read" aria-haspopup="dialog">
+          <img class="cover" alt="" />
+          <span class="summary">
+            <span class="meta"></span>
+            <strong class="title"></strong>
+            <span class="lead"></span>
+          </span>
+          <span class="chevron" aria-hidden="true"></span>
+        </button>
+        <div class="note-actions">
+          <button class="outline open">查看文案</button>
+          <button class="primary copy">复制全文</button>
+        </div>
+      </article>
+    </template>
+
+    <dialog id="editor" aria-labelledby="editorName">
+      <header class="dialog-head">
+        <button class="close" aria-label="关闭笔记">×</button>
+        <h2 id="editorName">笔记详情</h2>
+        <button id="edit" class="quiet">编辑</button>
+      </header>
+      <div class="scroll">
+        <div id="source"></div>
+        <div id="ai" hidden>
+          <button id="rewrite" class="outline">GPT 润色</button>
+          <button id="customize" class="outline" aria-haspopup="dialog">自定义润色</button>
+          <span id="model" class="hint"></span>
+        </div>
+        <div class="field">
+          <div class="label">
+            <label for="title">标题 <span id="titleCount"></span></label>
+            <button class="quiet" data-copy="title">复制标题</button>
+          </div>
+          <strong id="titleText"></strong>
+          <input id="title" hidden />
+        </div>
+        <div class="field">
+          <div class="label">
+            <label for="body">正文 <span id="bodyCount"></span></label>
+            <button class="quiet" data-copy="body">复制正文</button>
+          </div>
+          <p id="bodyText"></p>
+          <textarea id="body" rows="10" hidden></textarea>
+        </div>
+        <div class="field">
+          <div class="label">
+            <label for="tags">话题</label>
+            <button class="quiet" data-copy="tags">复制话题</button>
+          </div>
+          <p id="tagsText"></p>
+          <textarea id="tags" rows="2" hidden></textarea>
+          <button class="quiet" data-copy="content">复制正文和话题</button>
+        </div>
+        <div class="field picture">
+          <div class="label">
+            <span>配图</span>
+            <a id="download" class="quiet" download>保存图片</a>
+          </div>
+          <img id="poster" alt="笔记配图，长按可保存" />
+          <p class="hint">手机上可长按图片保存</p>
+        </div>
+      </div>
+      <footer>
+        <button id="publish" class="outline">标记已发</button>
+        <button class="primary" data-copy="full">复制全文</button>
+      </footer>
+      <p id="editorMessage" role="status" hidden></p>
+    </dialog>
+    <dialog id="ruleDialog" aria-labelledby="ruleName">
+      <header class="dialog-head">
+        <button class="close" aria-label="返回笔记">×</button>
+        <h2 id="ruleName">自定义润色</h2>
+        <button id="clearRules" class="quiet">清空</button>
+      </header>
+      <form id="rules" class="scroll" autocomplete="off">
+        <label for="tone">语气</label>
+        <div class="choices" role="group" aria-label="常用语气">
+          <button type="button" data-field="tone" data-value="站长第一人称，带点幽默和自嘲">幽默自嘲</button>
+          <button type="button" data-field="tone" data-value="像朋友聊天，口语化，语气轻松">朋友聊天</button>
+          <button type="button" data-field="tone" data-value="简洁直接，先说做法，再讲细节">简洁干货</button>
+        </div>
+        <input id="tone" name="tone" maxlength="80" placeholder="也可以自己写，比如像给同事发消息" />
+        <label for="instructions">写作规则</label>
+        <textarea id="instructions" name="instructions" rows="2" maxlength="1000"
+          placeholder="开头用两句对话，正文分短段，不用表情，保留操作步骤。"></textarea>
+        <label for="goal">希望读者做什么</label>
+        <div class="choices" role="group" aria-label="引导目标">
+          <button type="button" data-field="goal" data-value="来我的小红书主页看使用教程">看主页</button>
+          <button type="button" data-field="goal" data-value="打开省钱雷达首页，试试文中的功能">用网站</button>
+          <button type="button" data-field="goal" data-value="收藏这篇笔记，下次需要时翻出来">收藏</button>
+          <button type="button" data-field="goal" data-value="在评论区说说自己遇到的省钱难题">留言</button>
+        </div>
+        <input id="goal" name="goal" maxlength="200" placeholder="比如来我的小红书主页看教程" />
+        <label for="reference">目标文案 <span class="hint">选填 · 只参考写法</span></label>
+        <textarea id="reference" name="reference" rows="2" maxlength="2000"
+          placeholder="粘贴一段你喜欢的文案，参考它的语气和节奏。"></textarea>
+        <label for="ending">固定结尾 <span class="hint">选填 · 原样保留</span></label>
+        <input id="ending" name="ending" maxlength="160" placeholder="比如下次找不到券，来我主页翻翻。" />
+      </form>
+      <footer>
+        <label class="remember"><input type="checkbox" id="rememberRules" />本机记住规则</label>
+        <button class="primary" type="submit" form="rules">按规则润色</button>
+      </footer>
+    </dialog>
+    <dialog id="manualCopy" aria-labelledby="copyName">
+      <header class="dialog-head">
+        <button class="close" aria-label="关闭复制窗口">×</button>
+        <h2 id="copyName">长按文字复制</h2>
+      </header>
+      <div class="scroll">
+        <textarea id="copyText" rows="10" readonly aria-label="待复制内容"></textarea>
+      </div>
+    </dialog>
+    <dialog id="tools" aria-labelledby="toolsName">
+      <header class="dialog-head">
+        <button class="close" aria-label="关闭选题工具">×</button>
+        <h2 id="toolsName">选题工具</h2>
+      </header>
+      <div class="scroll">
+        <a href="https://www.qian-gua.com/" target="_blank" rel="noopener noreferrer">
+          <strong>千瓜数据 ↗</strong>
+          <span>看同类笔记的选题和热度，试试搜「外卖红包」「打车省钱」。</span>
+        </a>
+        <a href="https://www.135editor.com/ai_editor/red-book/" target="_blank" rel="noopener noreferrer">
+          <strong>135 AI 笔记 ↗</strong>
+          <span>把一个关键词写成笔记，换标题或挑图文模板。</span>
+        </a>
+        <a href="https://creator.xiaohongshu.com/" target="_blank" rel="noopener noreferrer">
+          <strong>小红书创作服务平台 ↗</strong>
+          <span>发布后看阅读和收藏，找出值得再写一篇的话题。</span>
+        </a>
+        <div class="model-info">
+          <strong>GPT 润色</strong>
+          <span id="modelStatus"></span>
+        </div>
+      </div>
+    </dialog>
+    <p id="toast" role="status" hidden></p>
+  </body>
+</html>
