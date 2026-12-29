@@ -808,6 +808,9 @@ func fetchJutuikeActivities(client *http.Client, cfg JutuikeConfig, today string
 
 func anyToInt(v any) int {
 	switch val := v.(type) {
+	case json.Number:
+		n, _ := strconv.Atoi(val.String())
+		return n
 	case float64:
 		return int(val)
 	case string:
